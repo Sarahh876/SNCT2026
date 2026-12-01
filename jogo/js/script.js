@@ -17,7 +17,7 @@
 /* ---------- 1. DADOS ---------- */
 const MUNDO = { w: 1600, h: 900 };          // tamanho de cada cenário (unidades do jogo)
 const LIM = { x0: 30, x1: 1570, y0: 250, y1: 880 }; // área onde Ada pode andar
-const PONTOS_ACERTO = 100, PONTOS_SEGUNDA = 50;
+const PONTOS_ACERTO = 100, PENALIDADE_ERRO = 60;   // +100 por acerto; -60 por cada resposta errada
 const CHAVE_SAVE = 'ada_jornada_v2';
 
 // Cada fase: tema do cenário, obstáculos [x,y,largura,altura,tipo], objetos (pistas) e porta.
@@ -412,10 +412,13 @@ function perguntar(it) {
     b.onclick = () => {
       botoes.forEach((x) => { x.b.disabled = true; });
       if (idx === it.c) {
-        if (window.Som) Som.efeito('acerto'); const pts = erros ? PONTOS_SEGUNDA : PONTOS_ACERTO; b.classList.add('certa');
+        if (window.Som) Som.efeito('acerto'); const pts = PONTOS_ACERTO; b.classList.add('certa');
         fb.textContent = `✔ Correto! +${pts} pontos. ${it.e}`; btn.hidden = false; btn.textContent = 'Continuar'; btn.onclick = () => resolver(it, pts);
       } else { // resposta errada: mostra a explicação educativa e permite tentar de novo
-        erros++; if (window.Som) Som.efeito('erro'); b.classList.add('errada'); fb.textContent = `✖ Ainda não. ${it.e}`; btn.hidden = false; btn.textContent = 'Tentar novamente';
+        erros++; if (window.Som) Som.efeito('erro'); b.classList.add('errada');
+const perda = Math.min(PENALIDADE_ERRO, pontosTotais());   // o placar nunca fica abaixo de zero
+estado.pontosFase[estado.fase] -= perda; salvar(); atualizarHUD();   // desconta na hora e salva (recarregar a página não escapa da perda)
+fb.textContent = `✖ Ainda não. −${perda} pontos. ${it.e}`; btn.hidden = false; btn.textContent = 'Tentar novamente';;
         btn.onclick = () => { fb.textContent = ''; btn.hidden = true; botoes.forEach((x) => { if (!x.b.classList.contains('errada')) x.b.disabled = false; }); };
       }
     };
